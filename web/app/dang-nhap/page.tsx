@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Band } from "@/components/Band";
 import { supabase } from "@/lib/supabase";
 
 const ERRORS: Record<string, string> = {
@@ -52,8 +53,8 @@ export default function SignIn() {
   };
 
   return (
+    <><Band title={creating ? "Tạo tài khoản" : "Đăng nhập"} />
     <div className="narrow">
-      <h1>{creating ? "Tạo tài khoản" : "Đăng nhập"}</h1>
       <section className="demo">
         <p><b>Chỉ muốn xem thử?</b> Vào ngay, không cần email. Đơn đặt thử chỉ xem lại được trên trình duyệt này.</p>
         <button className="primary" onClick={tryDemo} disabled={busy}>Dùng thử ngay</button>
@@ -71,6 +72,6 @@ export default function SignIn() {
       <button className="link" onClick={() => { setCreating(!creating); setNote(null); }}>
         {creating ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Tạo tài khoản"}
       </button>
-    </div>
+    </div></>
   );
 }

@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { dayName, localDate, localMinute, minuteToClock, money, shortDate, SLOT, toInstant } from "@/lib/time";
 import { useNow } from "@/lib/useNow";
 import { useSession } from "@/lib/useSession";
+import { Band } from "./Band";
 import { CourtGrid, type CellView } from "./CourtGrid";
 import { DayStrip } from "./DayStrip";
 
@@ -27,11 +28,10 @@ export default function OwnerPage() {
   useEffect(() => { if (userId) load(); }, [userId, load]);
 
   if (session === null) return (
-    <div className="empty">
-      <h1>Dành cho chủ sân</h1>
+    <><Band title="Dành cho chủ sân" /><div className="empty">
       <p>Xem đơn trong ngày, khoá giờ bảo trì, đổi giá. Đăng nhập để mở sân của bạn.</p>
       <Link className="primary" href="/dang-nhap?next=/chu-san">Đăng nhập</Link>
-    </div>
+    </div></>
   );
   if (error) return <div className="empty"><p role="alert">{error}</p><button className="primary" onClick={load}>Tải lại</button></div>;
   if (!mine) return <p className="empty">Đang tải…</p>;
@@ -50,8 +50,8 @@ function OpenVenue({ onDone }: { onDone: () => void }) {
   };
   const hours = Array.from({ length: 48 }, (_, i) => minuteToClock(i * SLOT));
   return (
+    <><Band title="Mở sân của bạn" />
     <div className="narrow">
-      <h1>Mở sân của bạn</h1>
       <p>Bạn sẽ có 2 sân cầu lông và 1 sân pickleball với giá mẫu, sửa được ngay sau đó.</p>
       <form onSubmit={submit}>
         <label>Tên sân<input name="name" required maxLength={60} placeholder="Sân Hoa Phượng" /></label>
@@ -62,7 +62,7 @@ function OpenVenue({ onDone }: { onDone: () => void }) {
         <div aria-live="polite">{note && <p className="notice">{note}</p>}</div>
         <button className="primary" disabled={busy}>Mở sân</button>
       </form>
-    </div>
+    </div></>
   );
 }
 
@@ -129,19 +129,18 @@ function Manage({ mine: { venue, courts }, reloadVenue }: { mine: Mine; reloadVe
   const courtName = (id: string) => courts.find((c) => c.id === id)?.name;
 
   return (
-    <div className="booker">
-      <div className="intro">
-        <h1>{venue.name}</h1>
+    <><Band title={venue.name}>
         <p>{dayName(date, today)} {shortDate(date)}: <b>{orders.length} đơn, {money(orders.reduce((sum, b) => sum + b.priceVnd, 0))}</b>. Chạm ô trống để khoá giờ, chạm đơn để xem.</p>
         <p className="share"><a href={link}>Trang đặt sân cho khách</a>
           <button className="link" onClick={() => navigator.clipboard.writeText(link).then(() => setMessage("Đã chép link. Gửi cho khách để họ tự đặt."), () => setMessage(link))}>Chép link</button></p>
-      </div>
+      </Band>
+    <div className="booker">
       <DayStrip today={today} date={date} onPick={(d) => { setDate(d); setPick(null); setOpenId(null); setMessage(null); }} />
 
       <div className="court-wrap">
         {items ? <CourtGrid venue={venue} courts={courts} chosen={chosen} cellOf={cellOf} onChoose={choose}
           times={openTimes(venue).filter((m) => !over(m) || courts.some((c) => at(c.id, m)))} />
-          : <div className="court skeleton" aria-busy="true">Đang tải lịch…</div>}
+          : <div className="court skeleton" aria-busy="true"><span className="sr">Đang tải lịch…</span></div>}
         <p className="legend"><i className="k free" />Trống <i className="k held" />Khách đang giữ <i className="k booked" />Đã đặt <i className="k closed" />Đang khoá</p>
       </div>
 
@@ -186,6 +185,6 @@ function Manage({ mine: { venue, courts }, reloadVenue }: { mine: Mine; reloadVe
           </form>
         ))}
       </section>
-    </div>
+    </div></>
   );
 }

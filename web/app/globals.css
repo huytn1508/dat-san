@@ -1,14 +1,16 @@
-/* Lịch chính là mặt sân: thảm xanh, vạch trắng. Ô đã đặt là phần sân phủ bạt, ô đang chọn màu quả bóng. */
+/* Lịch chính là mặt sân: vạch trắng trên thảm, cầu lông thảm xanh lá, pickleball thảm xanh dương.
+   Ô đã đặt là phần sân phủ bạt, ô đang chọn màu quả bóng. */
 :root {
   --hall: #e9eef0;
   --ink: #10242b;
   --soft: #4d636b;
   --mat: #17705b;
   --mat-deep: #0f5545;
+  --tarp: #0b3a30;
   --line: #f7fbf9;
   --ball: #f2e84b;
   --alarm: #b3341f;
-  font-family: "Archivo Variable", system-ui, sans-serif;
+  font-family: var(--font-vietnamese), var(--font-latin), system-ui, sans-serif;
   color: var(--ink);
   background: var(--hall);
 }
@@ -21,10 +23,11 @@ button:disabled { cursor: default; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-h1 { font-size: clamp(1.9rem, 4.5vw, 3rem); font-stretch: 122%; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 6vw, 4.2rem); font-stretch: 122%; font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
 h2 { font-size: 1.15rem; font-weight: 700; margin: 2rem 0 0.75rem; }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem); }
+.top { background: var(--mat-deep); color: var(--line); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem); }
+.wait { visibility: hidden; }
 .brand { font-stretch: 125%; font-weight: 800; font-size: 1.15rem; text-decoration: none; }
 .top nav { display: flex; gap: clamp(0.75rem, 3vw, 1.5rem); font-size: 0.95rem; }
 .top nav a { text-decoration: none; white-space: nowrap; }
@@ -32,11 +35,22 @@ h2 { font-size: 1.15rem; font-weight: 700; margin: 2rem 0 0.75rem; }
 .link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .top .link { text-decoration: none; }
 
-main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 auto; }
+main { padding-bottom: 4rem; min-height: 80vh; }
+main > :not(.band) { padding-inline: clamp(1rem, 4vw, 3rem); max-width: 1240px; margin-inline: auto; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding: 1.5rem clamp(1rem, 4vw, 3rem); font-size: 0.9rem; color: var(--soft); border-top: 1px solid #cdd8db; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.booker { display: grid; gap: 1.5rem 2rem; grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+.band { position: relative; overflow: hidden; background: var(--mat-deep); color: var(--line); }
+.band-text { position: relative; max-width: 1240px; margin: 0 auto; padding: clamp(1.25rem, 4vw, 2.75rem) clamp(1rem, 4vw, 3rem) clamp(1.75rem, 4.5vw, 3.25rem); display: grid; gap: 0.6rem; }
+.band-text p { max-width: 34rem; }
+.band-court { position: absolute; width: max(46rem, 62vw); right: -17rem; top: 50%; transform: translateY(-46%) rotate(-14deg); color: #f7fbf938; mask-image: linear-gradient(80deg, transparent 4%, #000 26%); }
+.band-ball { fill: var(--ball); }
+.band :focus-visible, .top :focus-visible { outline-color: var(--ball); }
+
+.booker { margin-top: 1.75rem; display: grid; gap: 1.5rem 2rem; grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
 .intro, .days { grid-column: 1 / -1; }
-.intro p { color: var(--soft); margin-top: 0.4rem; }
+.intro h2 { margin: 0; font-size: 1.6rem; font-weight: 800; font-stretch: 115%; line-height: 1.2; }
+.intro p { color: var(--soft); margin-top: 0.25rem; }
 .intro label { display: inline-flex; gap: 0.5rem; margin-top: 0.75rem; }
 
 .days { display: flex; gap: 0.4rem; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); }
@@ -45,32 +59,45 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 a
 .days button:hover { background: #dbe4e6; }
 .days button[aria-pressed="true"] { background: var(--ink); color: var(--line); }
 
+.soonest { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: -0.5rem; }
+.soonest span { color: var(--soft); margin-right: 0.3rem; }
+.soonest button { background: #fff; border: 0; border-radius: 99px; padding: 0.5rem 1rem; min-height: 44px; }
+.soonest button:hover { background: var(--ball); }
+.soonest b { font-variant-numeric: tabular-nums; }
+
 /* Mặt sân */
-.court { background: var(--mat); border: 5px solid var(--line); border-radius: 4px; box-shadow: 0 0 0 14px var(--mat-deep); margin: 14px; color: var(--line);
+.badminton { --c: var(--mat); --c-hi: #2b8a72; }
+.pickle { --c: #235f96; --c-hi: #3879b5; --tarp: #0e3152; }
+.court { background: var(--mat-deep); border: 5px solid var(--line); border-radius: 4px; box-shadow: 0 0 0 14px var(--mat-deep); margin: 14px; color: var(--line);
   display: grid; grid-template-columns: 3.6rem repeat(var(--courts, 3), minmax(0, 1fr)); }
-.court.skeleton { display: grid; grid-template-columns: 1fr; place-items: center; min-height: 28rem; }
+.court.skeleton { display: block; height: 30rem; background:
+  linear-gradient(90deg, transparent 25%, #ffffff1f 50%, transparent 75%) 0 0 / 200% 100%,
+  repeating-linear-gradient(transparent 0 67px, #ffffff4d 67px 68px), var(--mat); }
+.skeleton-intro { grid-column: 1 / -1; height: 3.7rem; }
+.skeleton-soon { grid-column: 1 / -1; height: 2.75rem; margin-top: -0.5rem; }
+.skeleton-days { grid-column: 1 / -1; height: 3.9rem; border-radius: 8px; background: #dbe4e6; }
 .line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-.corner, .court-name { border-bottom: 5px solid var(--line); position: sticky; top: 0; background: var(--mat); z-index: 1; }
+.corner, .court-name { border-bottom: 5px solid var(--line); position: sticky; top: 0; background: var(--c, var(--mat-deep)); z-index: 1; }
 .court-name { padding: 0.6rem 0.7rem; border-left: 5px solid var(--line); display: grid; }
 .court-name b { font-stretch: 112%; line-height: 1.2; }
 .court-name span { font-size: 0.82rem; }
 .time { font-size: 0.82rem; font-variant-numeric: tabular-nums; padding: 0.2rem 0 0 0.6rem; }
-.cell { height: 34px; border: 0; border-left: 5px solid var(--line); background: transparent; padding: 0 0.6rem; text-align: left; font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.cell { height: 34px; border: 0; border-left: 5px solid var(--line); background: var(--c); background-clip: padding-box; padding: 0 0.6rem; text-align: left; font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .line:not(.half):not(:nth-of-type(1)) .cell, .line:not(.half) .time { border-top: 1px solid #ffffff59; }
-.cell.free:hover { background: #2b8a72; }
+.cell.free:hover { background-color: var(--c-hi); }
 .cell:focus-visible { outline-color: var(--ball); outline-offset: -4px; position: relative; }
-.cell.past { background: #00000026; }
-.cell.booked { background: #0b3a30; }
-.cell.closed { background: #6d7f78; }
-.cell.held { background: repeating-linear-gradient(135deg, #0b3a30 0 6px, transparent 6px 12px); }
-.cell.mine { background: var(--line); }
-.cell.on, .cell.on:hover { background: var(--ball); color: var(--ink); }
+.cell.past { background-color: color-mix(in srgb, var(--c), #000 22%); }
+.cell.booked { background-color: var(--tarp); }
+.cell.closed { background-color: #64746e; }
+.cell.held { background: repeating-linear-gradient(135deg, var(--tarp) 0 6px, var(--c) 6px 12px) padding-box; }
+.cell.mine { background-color: var(--line); }
+.cell.on, .cell.on:hover { background: var(--ball) padding-box; color: var(--ink); }
 
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; font-size: 0.88rem; margin: 0.5rem 14px 0; }
 .legend .k { width: 1rem; height: 1rem; border-radius: 3px; margin-left: 0.6rem; background: var(--mat); }
 .legend .k:first-child { margin-left: 0; }
 .legend .booked { background: #0b3a30; }
-.legend .closed { background: #6d7f78; }
+.legend .closed { background: #64746e; }
 .legend .held { background: repeating-linear-gradient(135deg, #0b3a30 0 4px, var(--mat) 4px 8px); }
 .legend .mine { background: var(--line); border: 1px solid var(--soft); }
 .live { margin-left: auto; color: var(--soft); }
@@ -92,6 +119,10 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 a
 .chosen { background: var(--ball); }
 .hold-time { font-size: 1.75rem; font-weight: 800; font-stretch: 112%; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price { font-size: 1.15rem; font-weight: 700; }
+progress { width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #d5e0dc; accent-color: var(--mat); }
+progress::-webkit-progress-bar { background: #d5e0dc; }
+progress::-webkit-progress-value { background: var(--mat); border-radius: 3px; transition: width 1s linear; }
+progress::-moz-progress-bar { background: var(--mat); }
 .count b { font-variant-numeric: tabular-nums; }
 .count.urgent { color: var(--alarm); }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
@@ -111,7 +142,14 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 a
 .demo { background: var(--ball); border-radius: 8px; padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; }
 .bookings { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
 .bookings li { background: var(--line); border-radius: 8px; padding: 0.9rem 1.1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.bookings li div { display: grid; }
+.bookings li div { display: grid; flex: 1; }
+.tickets li { padding: 0; align-items: stretch; gap: 0; flex-wrap: wrap; border-left: 8px solid var(--mat); }
+.tickets li div { padding: 1rem 1.2rem; min-width: 14rem; }
+.tickets li div b { font-size: 1.35rem; font-stretch: 112%; font-weight: 800; line-height: 1.3; }
+.tickets .code { display: grid; align-content: center; padding: 0.7rem 1.2rem; border-left: 2px dashed #b9c8c4; }
+.tickets .code span { font-size: 0.82rem; color: var(--soft); }
+.tickets .code b { font-size: 1.2rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.tickets .quiet { align-self: center; margin: 0.7rem 1.2rem 0.7rem 0; }
 
 @media (max-width: 860px) {
   .booker { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
@@ -128,6 +166,14 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 a
   .chosen, .hold, .panel .notice { box-shadow: 0 2px 18px #10242b40; }
   .hint { display: none; }
   .top { flex-wrap: wrap; gap: 0.4rem 1rem; }
+  .skeleton-intro { height: 5.4rem; }
+  .band-court { width: 34rem; right: -21rem; }
+  .band-ball { display: none; }
+  .tickets li div { flex-basis: 12rem; min-width: 0; }
+  .tickets li div b { font-size: 1.15rem; }
+  .tickets .quiet { margin: 0 1.2rem 1rem; }
+  .soonest { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
+  .soonest > * { flex: none; }
   .prices { order: 1; }
   .panel { order: 2; }
   .panel .chosen, .panel .hold { padding: 0.7rem 0.9rem; gap: 0.1rem 0.75rem; font-size: 0.92rem; }
@@ -139,4 +185,10 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 a
 }
 @media (prefers-reduced-motion: no-preference) {
   .cell { transition: background-color 0.12s; }
+  .band-ball { animation: serve 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  .court.skeleton { animation: sweep 1.4s linear infinite; }
+  .chosen, .hold, .panel .notice { animation: rise 0.22s ease-out; }
+  @keyframes serve { from { transform: translate(70px, 26px); } }
+  @keyframes sweep { from { background-position: 100% 0, 0 0; } to { background-position: -100% 0, 0 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 }

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Band } from "@/components/Band";
 import { HoldCard } from "@/components/HoldCard";
 import { api, ApiError, bookingCode, type Booking } from "@/lib/api";
 import { localDate, localMinute, minuteToClock, money, shortDate } from "@/lib/time";
@@ -26,8 +27,8 @@ export default function MyBookings() {
     reload();
   };
 
-  if (session === undefined) return <p className="empty">Đang tải…</p>;
-  if (session === null) return <div className="empty"><p>Đăng nhập để xem các giờ bạn đã đặt.</p><Link className="primary" href="/dang-nhap">Đăng nhập</Link></div>;
+  if (session === undefined) return <><Band title="Đơn của tôi" /><p className="empty">Đang tải…</p></>;
+  if (session === null) return <><Band title="Đơn của tôi" /><div className="empty"><p>Đăng nhập để xem các giờ bạn đã đặt.</p><Link className="primary" href="/dang-nhap?next=/don-cua-toi">Đăng nhập</Link></div></>;
 
   const active = (b: Booking) => b.status === "held" && Date.parse(b.holdExpiresAt!) > now;
   const upcoming = (list ?? []).filter((b) => b.status === "confirmed" && Date.parse(b.end) > now)
@@ -36,8 +37,8 @@ export default function MyBookings() {
   const past = (list ?? []).filter((b) => b.status === "confirmed" && Date.parse(b.end) <= now);
 
   return (
+    <><Band title="Đơn của tôi" />
     <div className="narrow wide">
-      <h1>Đơn của tôi</h1>
       <div aria-live="polite">{note && <p className="notice">{note}</p>}</div>
       {(list ?? []).filter(active).map((b) => <HoldCard key={b.id} booking={b} onDone={(m) => { setNote(m); reload(); }} />)}
       {dropped.length > 0 && <><h2>Sân đã huỷ</h2><ul className="bookings">
@@ -45,10 +46,11 @@ export default function MyBookings() {
       </ul></>}
       <h2>Sắp chơi</h2>
       {list && upcoming.length === 0 && <p>Bạn chưa có giờ nào sắp tới. <Link href="/">Xem giờ trống</Link></p>}
-      <ul className="bookings">
+      <ul className="bookings tickets">
         {upcoming.map((b) => (
           <li key={b.id}>
-            <div><b>{when(b)}</b><span>{b.courtName}, {b.venueName}. {money(b.priceVnd)}. Mã <b>{bookingCode(b.id)}</b></span></div>
+            <div><b>{when(b)}</b><span>{b.courtName}, {b.venueName}. {money(b.priceVnd)}, trả tại sân.</span></div>
+            <p className="code"><span>Mã đơn</span><b>{bookingCode(b.id)}</b></p>
             {Date.parse(b.start) > now && <button className="quiet" onClick={() => cancel(b)}>Huỷ</button>}
           </li>
         ))}
@@ -56,7 +58,7 @@ export default function MyBookings() {
       {past.length > 0 && <><h2>Đã chơi</h2><ul className="bookings">
         {past.map((b) => <li key={b.id}><div><b>{when(b)}</b><span>{b.courtName}, {b.venueName}</span></div></li>)}
       </ul></>}
-    </div>
+    </div></>
   );
 }
 

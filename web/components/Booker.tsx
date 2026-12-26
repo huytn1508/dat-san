@@ -8,6 +8,7 @@ import { useSchedule } from "@/lib/useSchedule";
 import { useSession } from "@/lib/useSession";
 import { nextRange, openTimes, range, type Range } from "@/lib/range";
 import { CourtGrid } from "./CourtGrid";
+import { CourtSkeleton } from "./CourtSkeleton";
 import { DayStrip } from "./DayStrip";
 import { HoldCard } from "./HoldCard";
 
@@ -29,20 +30,23 @@ function recallVenue(): string | null {
   try { return JSON.parse(sessionStorage.getItem(REMEMBER) ?? "null")?.venueId ?? null; } catch { return null; }
 }
 
-export default function Booker() {
-  const [venues, setVenues] = useState<Venue[] | null>(null);
+export default function Booker({ initial }: { initial: Venue[] | null }) {
+  // Có danh sách từ máy chủ và khách không mở link riêng của sân nào thì khỏi hỏi lại.
+  const [venues, setVenues] = useState<Venue[] | null>(() =>
+    recallVenue() || new URLSearchParams(location.search).has("san") ? null : initial);
   const [error, setError] = useState<string | null>(null);
   // Chủ sân gửi khách link có ?san=...; không có thì hiện các sân ở trang chủ.
   const load = useCallback(() => {
     const id = recallVenue() ?? new URLSearchParams(location.search).get("san");
     return (id ? api.venue(id).then((v) => [v]) : api.venues()).then(setVenues, (e: ApiError) => setError(e.message));
   }, []);
-  useEffect(() => { load(); }, [load]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải một lần khi mở trang
+  useEffect(() => { if (!venues) load(); }, []);
 
   if (venues?.length) return <Board venues={venues} />;
   if (venues) return <p className="empty">Chưa có sân nào mở đặt.</p>;
   if (error) return <div className="empty"><p role="alert">{error}</p><button className="primary" onClick={() => { setError(null); load(); }}>Tải lại</button></div>;
-  return <p className="empty">Đang tải lịch sân…</p>;
+  return <CourtSkeleton />;
 }
 
 function Board({ venues }: { venues: Venue[] }) {
@@ -63,7 +67,7 @@ function Board({ venues }: { venues: Venue[] }) {
 
   const userId = session?.user.id;
   const reloadMine = useCallback(async () => {
-    if (!userId) return setMine([]);
+    if (!userId) return setMine((old) => (old.length ? [] : old)); // giữ nguyên mảng cũ để khỏi vẽ lại lịch
     try { setMine(await api.bookings()); } catch { /* lịch vẫn dùng được khi phần này lỗi */ }
   }, [userId]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- tải dữ liệu khi người dùng đổi
@@ -71,6 +75,13 @@ function Board({ venues }: { venues: Venue[] }) {
 
   const grid = useMemo(() => (schedule ? cells(schedule, mine, now) : null), [schedule, mine, now]);
   const holds = mine.filter((b) => b.status === "held" && Date.parse(b.holdExpiresAt!) > now - 5000);
+
+  // Giờ trống sớm nhất của từng sân, đủ chơi 1 tiếng: chạm một lần là chọn xong.
+  const soonest = (schedule && grid ? schedule.courts : []).flatMap((c) => {
+    const day = grid!.get(c.id)!;
+    const from = [...day.keys()].find((m) => day.get(m) === "free" && day.get(m + SLOT) === "free");
+    return from === undefined ? [] : [{ court: c, from }];
+  }).sort((a, b) => a.from - b.from);
 
   // Giờ đang chọn mà vừa bị người khác lấy thì coi như chưa chọn.
   const chosen = pick && grid && pick.venueId === venue.id && pick.date === date
@@ -109,7 +120,7 @@ function Board({ venues }: { venues: Venue[] }) {
   return (
     <div className="booker">
       <div className="intro">
-        <h1>{venue.name}</h1>
+        <h2>{venue.name}</h2>
         <p>Mở cửa {venue.openTime.slice(0, 5)} – {venue.closeTime.slice(0, 5)}. Chạm vào giờ bắt đầu, rồi chạm giờ kết thúc.</p>
         {venues.length > 1 && (
           <label>Chọn sân <select value={venue.id} onChange={(e) => { setVenueId(e.target.value); setPick(null); }}>
@@ -120,6 +131,17 @@ function Board({ venues }: { venues: Venue[] }) {
 
       <DayStrip today={today} date={date} onPick={(d) => { setDate(d); setPick(null); setMessage(null); }} />
 
+      {soonest.length > 0 && (
+        <div className="soonest" role="group" aria-label="Trống sớm nhất">
+          <span>Trống sớm nhất</span>
+          {soonest.map((s) => (
+            <button key={s.court.id} onClick={() => { setMessage(null); setPick({ venueId: venue.id, date, courtId: s.court.id, from: s.from, to: s.from + 60 }); }}>
+              <b>{minuteToClock(s.from)}</b> {s.court.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="court-wrap">
         {error && <p className="notice" role="alert">{error}</p>}
         {schedule && grid ? (
@@ -128,7 +150,7 @@ function Board({ venues }: { venues: Venue[] }) {
               Date.parse(toInstant(date, m, venue.timezone)) > now || schedule.courts.some((c) => grid.get(c.id)!.get(m) === "mine"))}
             cellOf={(c, m) => { const state = grid.get(c.id)!.get(m)!; return { state, label: LABEL[state], enabled: state === "free" }; }}
             onChoose={choose} />
-        ) : !error && <div className="court skeleton" aria-busy="true">Đang tải lịch…</div>}
+        ) : !error && <div className="court skeleton" aria-busy="true"><span className="sr">Đang tải lịch…</span></div>}
         <p className="legend">
           <i className="k free" />Trống <i className="k held" />Có người đang giữ <i className="k booked" />Đã đặt <i className="k mine" />Của bạn
           <span className={live ? "live on" : "live"}>{live ? "Đang cập nhật trực tiếp" : "Cập nhật mỗi 30 giây"}</span>

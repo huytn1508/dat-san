@@ -17,6 +17,7 @@ export function Header() {
         {session && <Link href="/don-cua-toi" aria-current={current("/don-cua-toi")}>Đơn của tôi</Link>}
         <Link href="/chu-san" aria-current={current("/chu-san")}>Chủ sân</Link>
         {session && <button className="link" onClick={() => supabase.auth.signOut()}>Đăng xuất</button>}
+        {session === undefined && <span className="wait" aria-hidden="true">Đăng nhập</span>}
         {session === null && (
           <Link href="/dang-nhap" aria-current={current("/dang-nhap")} onClick={(e) => {
             if (path === "/dang-nhap" || e.ctrlKey || e.metaKey) return;

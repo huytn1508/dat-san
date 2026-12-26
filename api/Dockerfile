@@ -2,9 +2,10 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY src/DatSan.Api/DatSan.Api.csproj src/DatSan.Api/
-RUN dotnet restore src/DatSan.Api
+RUN dotnet restore src/DatSan.Api -r linux-x64 -p:PublishReadyToRun=true
 COPY src/ src/
-RUN dotnet publish src/DatSan.Api -c Release -o /app --no-restore
+# ReadyToRun: dịch sẵn ra mã máy, để API bật dậy nhanh hơn sau khi ngủ.
+RUN dotnet publish src/DatSan.Api -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

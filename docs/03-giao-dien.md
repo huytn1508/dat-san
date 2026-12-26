@@ -19,5 +19,16 @@
 
 - **"Dùng thử ngay" dùng đăng nhập ẩn danh của Supabase**, không phải một tài khoản demo chung. Mỗi người xem có id riêng nên không thấy hay huỷ đơn của nhau. API không cần sửa gì vì token có cùng định dạng. Đánh đổi: ai cũng tạo được tài khoản thử, nên phải dựa vào giới hạn số lượt theo IP của Supabase.
 
+## Tốc độ
+Đo bằng Lighthouse, khung điện thoại, mạng 4G chậm giả lập, chạy trên máy test:
+
+| Trang chủ | Trước | Sau |
+|---|---|---|
+| Nội dung chính hiện ra (LCP) | 3,8 giây | 0,8 giây |
+
+- **Nguyên nhân chậm:** trình duyệt phải tải code, hỏi danh sách sân, rồi mới hỏi lịch. Giờ máy chủ web lấy sẵn danh sách sân và giữ 5 phút, khách thấy trang ngay.
+- **Phần đang tải có sẵn khung** đúng kích thước, và font tạm được chỉnh cho vừa cỡ, nên trang ít bị giật.
+- **API dịch sẵn ra mã máy** (ReadyToRun): khởi động từ khoảng 870 xuống 770 mili giây. Không nhiều, nhưng gần như miễn phí.
+
 ## Test
 Playwright chạy trên khung máy tính và điện thoại. Test quan trọng nhất: hai trình duyệt bấm giữ cùng một giờ cùng lúc, một bên thấy đồng hồ đếm ngược, bên kia thấy thông báo đã có người đặt.

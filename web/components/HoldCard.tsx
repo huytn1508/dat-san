@@ -23,6 +23,7 @@ export function HoldCard({ booking: b, onDone }: { booking: Booking; onDone: (me
       <p className={left < 60 ? "count urgent" : "count"}>
         {left > 0 ? <>Giữ cho bạn thêm <b role="timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></> : "Đã hết thời gian giữ chỗ"}
       </p>
+      <progress max={300} value={left} aria-hidden="true" />
       <div className="row">
         <button className="primary" disabled={busy}
           onClick={() => act(() => api.confirm(b.id), `Đã xác nhận ${b.courtName}. Hẹn gặp bạn ở sân.`)}>Xác nhận đặt sân</button>
