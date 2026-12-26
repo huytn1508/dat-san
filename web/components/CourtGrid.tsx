@@ -20,7 +20,7 @@ export function CourtGrid({ venue, courts, times, chosen, cellOf, onChoose }: {
       ))}
       {times.map((m) => (
         <div key={m} className={m % 60 ? "line half" : "line"}>
-          <span className="time">{m % 60 ? "" : minuteToClock(m)}</span>
+          <span className="time">{m % 60 && m !== times[0] ? "" : minuteToClock(m)}</span>
           {courts.map((c) => {
             const { state, label, enabled, text, picked } = cellOf(c, m);
             const on = picked || (chosen?.courtId === c.id && m >= chosen.from && m < chosen.to);

@@ -101,7 +101,7 @@ test("buổi tối: ẩn giờ đã qua, hết giờ thì mở sẵn ngày mai",
   await expect(cell(page, "20:30")).toBeVisible();
   for (const t of ["18:00", "20:00"]) for (const c of ["Cầu lông 1", "Cầu lông 2", "Pickleball 1"]) await expect(cell(page, t, c)).toHaveCount(0);
 
-  await page.clock.setFixedTime(new Date(`${today}T21:45:00+07:00`));
+  await page.clock.setFixedTime(new Date(`${today}T21:15:00+07:00`));
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Ngày mai/ })).toHaveAttribute("aria-pressed", "true");
   await expect(cell(page, "05:00")).toBeVisible();

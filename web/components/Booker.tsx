@@ -57,9 +57,9 @@ function Board({ venues }: { venues: Venue[] }) {
   const [venueId, setVenueId] = useState(pick?.venueId ?? venues[0].id);
   const venue = venues.find((v) => v.id === venueId) ?? venues[0];
   const today = localDate(new Date(now), venue.timezone);
-  // Tối muộn, khi hôm nay không còn giờ nào, thì mở sẵn ngày mai.
+  // Tối muộn, khi hôm nay không còn đủ một tiếng để chơi, thì mở sẵn ngày mai.
   const [date, setDate] = useState(pick?.date
-    ?? (localMinute(new Date(now), venue.timezone) >= clockToMinute(venue.closeTime) - SLOT ? addDays(today, 1) : today));
+    ?? (localMinute(new Date(now), venue.timezone) >= clockToMinute(venue.closeTime) - 2 * SLOT ? addDays(today, 1) : today));
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [mine, setMine] = useState<Booking[]>([]);
