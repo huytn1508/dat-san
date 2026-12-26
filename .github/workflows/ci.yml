@@ -18,3 +18,6 @@ jobs:
       - name: Test API
         run: dotnet test
         working-directory: api
+      - name: Test giao diện
+        run: npm ci && npm run lint && npm run test:e2e
+        working-directory: web

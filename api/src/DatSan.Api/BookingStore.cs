@@ -4,15 +4,16 @@ namespace DatSan.Api;
 
 public record Venue(Guid Id, string Name, string Timezone, TimeOnly OpenTime, TimeOnly CloseTime);
 public record Court(Guid Id, string Name, int HourlyPriceVnd);
-public record Busy(Guid CourtId, DateTimeOffset Start, DateTimeOffset End, bool Held);
-public record Booking(Guid Id, Guid CourtId, DateTimeOffset Start, DateTimeOffset End,
+public record Busy(Guid CourtId, DateTimeOffset Start, DateTimeOffset End, DateTimeOffset? HeldUntil);
+public record Booking(Guid Id, Guid CourtId, string CourtName, string VenueName, string Timezone, DateTimeOffset Start, DateTimeOffset End,
     string Status, DateTimeOffset? HoldExpiresAt, int PriceVnd);
 
 /// <summary>Nơi duy nhất chứa SQL. Mọi giá trị đều đi qua tham số ($1, $2...), không nối chuỗi.</summary>
 public class BookingStore(NpgsqlDataSource db)
 {
     private const string BookingColumns =
-        "id, court_id, lower(during), upper(during), status::text, hold_expires_at, price_vnd";
+        "b.id, b.court_id, c.name, v.name, v.timezone, lower(b.during), upper(b.during), b.status::text, b.hold_expires_at, b.price_vnd";
+    private const string WithCourt = "b join app.courts c on c.id = b.court_id join app.venues v on v.id = c.venue_id";
 
     public Task<List<Venue>> Venues(CancellationToken ct) =>
         Query("select id, name, timezone, open_time, close_time from app.venues order by name", ReadVenue, ct);
@@ -35,32 +36,32 @@ public class BookingStore(NpgsqlDataSource db)
     // Chỗ giữ quá hạn vẫn mang trạng thái 'held' trong bảng, nên phải lọc theo giờ hiện tại.
     public Task<List<Busy>> BusySlots(Guid venueId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) =>
         Query("""
-            select b.court_id, lower(b.during), upper(b.during), b.status = 'held'
+            select b.court_id, lower(b.during), upper(b.during), b.hold_expires_at
             from app.bookings b join app.courts c on c.id = b.court_id
             where c.venue_id = $1 and b.during && tstzrange($2, $3)
               and (b.status = 'confirmed' or (b.status = 'held' and b.hold_expires_at > clock_timestamp()))
             order by lower(b.during)
             """,
-            r => new Busy(r.GetGuid(0), Time(r, 1), Time(r, 2), r.GetBoolean(3)),
+            r => new Busy(r.GetGuid(0), Time(r, 1), Time(r, 2), r.IsDBNull(3) ? null : Time(r, 3)),
             ct, venueId, from.ToUniversalTime(), to.ToUniversalTime());
 
     /// <returns>null nếu giờ đó đã có người.</returns>
     public async Task<Booking?> Hold(Guid courtId, Guid userId, DateTimeOffset start, DateTimeOffset end, CancellationToken ct) =>
-        (await Query($"select {BookingColumns} from app.hold_slot($1, $2, $3, $4)",
+        (await Query($"select {BookingColumns} from app.hold_slot($1, $2, $3, $4) {WithCourt}",
             ReadBooking, ct, courtId, userId, start.ToUniversalTime(), end.ToUniversalTime())).SingleOrDefault();
 
     public async Task<Booking?> Confirm(Guid id, Guid userId, CancellationToken ct) =>
-        (await Query($"select {BookingColumns} from app.confirm_booking($1, $2)", ReadBooking, ct, id, userId)).SingleOrDefault();
+        (await Query($"select {BookingColumns} from app.confirm_booking($1, $2) {WithCourt}", ReadBooking, ct, id, userId)).SingleOrDefault();
 
     public async Task<Booking?> Cancel(Guid id, Guid userId, CancellationToken ct) =>
-        (await Query($"select {BookingColumns} from app.cancel_booking($1, $2)", ReadBooking, ct, id, userId)).SingleOrDefault();
+        (await Query($"select {BookingColumns} from app.cancel_booking($1, $2) {WithCourt}", ReadBooking, ct, id, userId)).SingleOrDefault();
 
     public async Task<Booking?> BookingOf(Guid id, Guid userId, CancellationToken ct) =>
-        (await Query($"select {BookingColumns} from app.bookings where id = $1 and user_id = $2", ReadBooking, ct, id, userId))
+        (await Query($"select {BookingColumns} from app.bookings {WithCourt} where b.id = $1 and b.user_id = $2", ReadBooking, ct, id, userId))
         .SingleOrDefault();
 
     public Task<List<Booking>> BookingsOf(Guid userId, CancellationToken ct) =>
-        Query($"select {BookingColumns} from app.bookings where user_id = $1 order by created_at desc limit 100",
+        Query($"select {BookingColumns} from app.bookings {WithCourt} where b.user_id = $1 order by b.created_at desc limit 100",
             ReadBooking, ct, userId);
 
     public async Task Ping(CancellationToken ct) => await Query("select 1", r => r.GetInt32(0), ct);
@@ -79,7 +80,8 @@ public class BookingStore(NpgsqlDataSource db)
         new(r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetFieldValue<TimeOnly>(3), r.GetFieldValue<TimeOnly>(4));
 
     private static Booking ReadBooking(NpgsqlDataReader r) =>
-        new(r.GetGuid(0), r.GetGuid(1), Time(r, 2), Time(r, 3), r.GetString(4), r.IsDBNull(5) ? null : Time(r, 5), r.GetInt32(6));
+        new(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4), Time(r, 5), Time(r, 6),
+            r.GetString(7), r.IsDBNull(8) ? null : Time(r, 8), r.GetInt32(9));
 
     private static DateTimeOffset Time(NpgsqlDataReader r, int i) => r.GetFieldValue<DateTimeOffset>(i);
 }
