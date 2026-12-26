@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DatSan.Api;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 string Required(string key) => builder.Configuration[key] is { Length: > 0 } v
@@ -54,9 +55,16 @@ bookings.MapPost("/", async (HoldRequest req, ClaimsPrincipal user, BookingStore
         return Error(422, broken);
 
     // Cố ý KHÔNG kiểm tra "còn trống không" ở đây: chỉ database mới trả lời đúng khi nhiều người cùng đặt.
-    return await store.Hold(req.CourtId, user.UserId(), req.Start, req.End, ct) is { } b
-        ? Results.Created($"/bookings/{b.Id}", b)
-        : Error(409, "slot_taken");
+    try
+    {
+        return await store.Hold(req.CourtId, user.UserId(), req.Start, req.End, ct) is { } b
+            ? Results.Created($"/bookings/{b.Id}", b)
+            : Error(409, "slot_taken");
+    }
+    catch (PostgresException e) when (e.SqlState == "DS001") // mã do hàm hold_slot tự đặt
+    {
+        return Error(409, "too_many_holds");
+    }
 });
 
 bookings.MapPost("/{id:guid}/confirm", async (Guid id, ClaimsPrincipal user, BookingStore store, CancellationToken ct) =>

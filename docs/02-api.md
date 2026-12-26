@@ -19,6 +19,10 @@
 ## Bằng chứng
 Test bật **hai bản API cùng lúc**, cho 100 người đặt cùng một giờ: đúng 1 người nhận `201`, 99 người nhận `409`. `lock` trong C# không làm được điều này, vì mỗi bản API có một `lock` riêng.
 
+## Giới hạn 2 chỗ giữ mỗi người
+Không giới hạn thì một người có thể ôm hết giờ đẹp. "Đếm rồi mới thêm" lại dính đúng lỗi tranh chấp của việc đặt trùng, nên `hold_slot` khoá theo người dùng (`pg_advisory_xact_lock`) trước khi đếm. Yêu cầu của cùng một người xếp hàng, người khác không bị ảnh hưởng. Test: một người gửi 100 yêu cầu cùng lúc vào 100 giờ khác nhau, đúng 2 yêu cầu thành công.
+
+Đánh đổi: ai đó vẫn có thể lập nhiều tài khoản để giữ nhiều chỗ.
+
 ## Chưa làm
-- Giới hạn số chỗ mỗi người được giữ cùng lúc. Hiện một người có thể giữ nhiều giờ liên tiếp.
 - Giới hạn số yêu cầu mỗi phút.

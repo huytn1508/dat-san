@@ -1,8 +1,8 @@
 name: dat-san
-# Postgres riêng cho test, cổng 54329 để không đụng Postgres có sẵn trên máy.
+# Postgres riêng cho test (cùng phiên bản 17 với Supabase), cổng 54329 để không đụng Postgres có sẵn trên máy.
 services:
   db:
-    image: postgres:16
+    image: postgres:17
     command: postgres -c max_connections=200
     environment:
       POSTGRES_PASSWORD: postgres

@@ -5,7 +5,8 @@ Hệ thống đặt sân cầu lông/pickleball. Mục tiêu kỹ thuật chính
 ## Tiến độ
 - [x] Chặng 1: database chống trùng lịch và test đồng thời
 - [x] Chặng 2a: API ASP.NET Core (kiểm token, đặt/xác nhận/huỷ, lịch công khai)
-- [ ] Chặng 2b: nối project Supabase thật, giới hạn số chỗ giữ mỗi người
+- [x] Chặng 2b: giới hạn 2 chỗ giữ mỗi người, database trên Supabase
+- [ ] Chặng 2c: API đăng nhập bằng Supabase Auth thật
 - [ ] Chặng 3: giao diện Next.js, lịch sân cập nhật realtime
 - [ ] Chặng 4: trang quản lý cho chủ sân
 - [ ] Chặng 5: đưa lên mạng, dữ liệu demo, hoàn thiện README
@@ -31,7 +32,7 @@ Tạo database để chạy thử (chỉ làm một lần):
 
 ```bash
 docker compose exec db createdb -U postgres datsan_dev
-docker compose exec db psql -U postgres -d datsan_dev -f /sql/migrations/20261226000000_booking_core.sql -f /sql/migrations/20261226010000_api_role.sql -f /sql/seed.sql
+docker compose exec db psql -U postgres -d datsan_dev -f /sql/migrations/20261226120231_booking_core.sql -f /sql/migrations/20261226120248_api_role.sql -f /sql/migrations/20261226120252_hold_limit.sql -f /sql/seed.sql
 docker compose exec db psql -U postgres -c "alter role datsan_api login password 'dev-only'"
 ```
 

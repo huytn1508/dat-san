@@ -85,6 +85,22 @@ public class BookingApiTests(ApiFixture fx) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Mot_nguoi_chi_giu_duoc_2_cho_cung_luc()
+    {
+        var court = await fx.NewCourt();
+        var me = fx.Client();
+        var rs = await Task.WhenAll(Enumerable.Range(6, 10).Select(h => me.PostAsJsonAsync("/bookings", Slot(court, h, h + 1))));
+        var held = rs.Where(r => r.StatusCode == HttpStatusCode.Created).ToList();
+        Assert.Equal(2, held.Count);
+        foreach (var r in rs.Except(held)) Assert.Equal((HttpStatusCode.Conflict, "too_many_holds"), (r.StatusCode, await Code(r)));
+
+        // Xác nhận một chỗ thì được giữ thêm chỗ khác.
+        var b = (await held[0].Content.ReadFromJsonAsync<Booking>())!;
+        await me.PostAsync($"/bookings/{b.Id}/confirm", null);
+        await Hold(me, court, 20, 21);
+    }
+
+    [Fact]
     public async Task Lich_cong_khai_dung_gio_ban_va_khong_lo_nguoi_dat()
     {
         var court = await fx.NewCourt();

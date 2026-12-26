@@ -111,6 +111,16 @@ test('xác nhận: sai người hoặc quá hạn thì không được', async (
   assert.equal((await q('select * from app.confirm_booking($1,$2)', [late.id, me])).rowCount, 0);
 });
 
+test('một người gửi 100 yêu cầu cùng lúc: chỉ giữ được 2 chỗ', async () => {
+  const me = uid();
+  const rs = await together(N, (c, i) => hold(court, at(5, i * 30), at(5, (i + 1) * 30), me, c));
+  assert.equal(rs.filter(r => r.value).length, 2);
+  assert.ok(rs.filter(r => r.status === 'rejected').every(r => r.reason.code === 'DS001'));
+  // Chỗ quá hạn không tính vào giới hạn.
+  await q("update app.bookings set hold_expires_at = clock_timestamp() - interval '1 second'");
+  assert.ok(await hold(court, at(5), at(6), me));
+});
+
 test('huỷ xong thì người khác đặt được, người lạ không huỷ hộ được', async () => {
   const me = uid();
   const b = await hold(court, at(18), at(19), me);
