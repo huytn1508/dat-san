@@ -6,11 +6,14 @@ import { addDays, clockToMinute, dayName, localDate, localMinute, minuteToClock,
 import { useNow } from "@/lib/useNow";
 import { useSchedule } from "@/lib/useSchedule";
 import { useSession } from "@/lib/useSession";
+import { nextRange, openTimes, range, type Range } from "@/lib/range";
+import { CourtGrid } from "./CourtGrid";
+import { DayStrip } from "./DayStrip";
 import { HoldCard } from "./HoldCard";
 
-type Pick = { venueId: string; date: string; courtId: string; from: number; to: number };
-type Cell = "free" | "held" | "booked" | "mine" | "past";
-const LABEL: Record<Cell, string> = { free: "trống", held: "đang có người giữ", booked: "đã đặt", mine: "của bạn", past: "đã qua" };
+type Pick = Range & { venueId: string; date: string };
+type Cell = "free" | "held" | "booked" | "closed" | "mine" | "past";
+const LABEL: Record<Cell, string> = { free: "trống", held: "đang có người giữ", booked: "đã đặt", closed: "sân nghỉ", mine: "của bạn", past: "đã qua" };
 const REMEMBER = "vao-san:gio-dang-chon"; // giữ lại giờ đã chọn khi khách phải đi đăng nhập
 
 function recall(): Pick | null {
@@ -21,10 +24,19 @@ function recall(): Pick | null {
   } catch { return null; }
 }
 
+/** Khách chọn giờ ở sân nào thì sau khi đăng nhập phải quay lại đúng sân đó. */
+function recallVenue(): string | null {
+  try { return JSON.parse(sessionStorage.getItem(REMEMBER) ?? "null")?.venueId ?? null; } catch { return null; }
+}
+
 export default function Booker() {
   const [venues, setVenues] = useState<Venue[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => api.venues().then(setVenues, (e: ApiError) => setError(e.message)), []);
+  // Chủ sân gửi khách link có ?san=...; không có thì hiện các sân ở trang chủ.
+  const load = useCallback(() => {
+    const id = recallVenue() ?? new URLSearchParams(location.search).get("san");
+    return (id ? api.venue(id).then((v) => [v]) : api.venues()).then(setVenues, (e: ApiError) => setError(e.message));
+  }, []);
   useEffect(() => { load(); }, [load]);
 
   if (venues?.length) return <Board venues={venues} />;
@@ -68,21 +80,15 @@ function Board({ venues }: { venues: Venue[] }) {
 
   const choose = (c: Court, m: number) => {
     setMessage(null);
-    const free = (from: number, to: number) => range(from, to).every((x) => grid!.get(c.id)!.get(x) === "free");
-    const base = { venueId: venue.id, date, courtId: c.id };
-    if (chosen?.courtId === c.id) {
-      if (m === chosen.from) return setPick(null);
-      if (m > chosen.from && m + SLOT - chosen.from <= 240 && free(chosen.from, m + SLOT))
-        return setPick({ ...chosen, to: m + SLOT });
-    }
-    setPick({ ...base, from: m, to: free(m, m + 2 * SLOT) ? m + 2 * SLOT : m + SLOT }); // mặc định 1 tiếng
+    const next = nextRange(chosen, c.id, m, (x) => grid!.get(c.id)?.get(x) === "free", 240);
+    setPick(next && { venueId: venue.id, date, ...next });
   };
 
   const hold = async () => {
     if (!chosen) return;
     if (!session) {
       sessionStorage.setItem(REMEMBER, JSON.stringify(chosen));
-      return router.push("/dang-nhap");
+      return router.push(`/dang-nhap?next=${encodeURIComponent(location.pathname + location.search)}`);
     }
     setSending(true);
     setMessage(null);
@@ -112,18 +118,16 @@ function Board({ venues }: { venues: Venue[] }) {
         )}
       </div>
 
-      <div className="days" role="group" aria-label="Chọn ngày">
-        {Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((d) => (
-          <button key={d} aria-pressed={d === date} onClick={() => { setDate(d); setPick(null); setMessage(null); }}>
-            <span>{dayName(d, today)}</span><b>{shortDate(d)}</b>
-          </button>
-        ))}
-      </div>
+      <DayStrip today={today} date={date} onPick={(d) => { setDate(d); setPick(null); setMessage(null); }} />
 
       <div className="court-wrap">
         {error && <p className="notice" role="alert">{error}</p>}
         {schedule && grid ? (
-          <Grid schedule={schedule} grid={grid} now={now} chosen={chosen} onChoose={choose} />
+          <CourtGrid venue={schedule.venue} courts={schedule.courts} chosen={chosen}
+            times={openTimes(schedule.venue).filter((m) => // ẩn giờ đã qua, trừ giờ có đơn của chính khách
+              Date.parse(toInstant(date, m, venue.timezone)) > now || schedule.courts.some((c) => grid.get(c.id)!.get(m) === "mine"))}
+            cellOf={(c, m) => { const state = grid.get(c.id)!.get(m)!; return { state, label: LABEL[state], enabled: state === "free" }; }}
+            onChoose={choose} />
         ) : !error && <div className="court skeleton" aria-busy="true">Đang tải lịch…</div>}
         <p className="legend">
           <i className="k free" />Trống <i className="k held" />Có người đang giữ <i className="k booked" />Đã đặt <i className="k mine" />Của bạn
@@ -151,50 +155,14 @@ function Board({ venues }: { venues: Venue[] }) {
   );
 }
 
-function Grid({ schedule, grid, now, chosen, onChoose }: {
-  now: number; schedule: Schedule; grid: Map<string, Map<number, Cell>>; chosen: Pick | null; onChoose: (c: Court, m: number) => void;
-}) {
-  // Giờ đã qua chỉ làm khách phải kéo xuống; giữ lại những giờ đang có đơn của chính họ.
-  const times = range(clockToMinute(schedule.venue.openTime), clockToMinute(schedule.venue.closeTime))
-    .filter((m) => Date.parse(toInstant(schedule.date, m, schedule.venue.timezone)) > now
-      || schedule.courts.some((c) => grid.get(c.id)!.get(m) === "mine"));
-  return (
-    <div className="court" style={{ "--courts": schedule.courts.length } as React.CSSProperties}>
-      <div className="corner" />
-      {schedule.courts.map((c) => (
-        <div key={c.id} className="court-name"><b>{c.name}</b><span>{money(c.hourlyPriceVnd)}/giờ</span></div>
-      ))}
-      {times.map((m) => (
-        <div key={m} className={m % 60 ? "line half" : "line"}>
-          <span className="time">{m % 60 ? "" : minuteToClock(m)}</span>
-          {schedule.courts.map((c) => {
-            const state = grid.get(c.id)!.get(m)!;
-            const on = chosen?.courtId === c.id && m >= chosen.from && m < chosen.to;
-            const edge = on ? (m === chosen.from ? " first" : "") + (m + SLOT === chosen.to ? " last" : "") : "";
-            return (
-              <button key={c.id} className={`cell ${state}${on ? " on" : ""}${edge}`} disabled={state !== "free"}
-                aria-pressed={on} onClick={() => onChoose(c, m)}
-                aria-label={`${c.name}, ${minuteToClock(m)} đến ${minuteToClock(m + SLOT)}, ${LABEL[state]}`}>
-                {on && m === chosen.from ? minuteToClock(m) : ""}
-              </button>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const range = (from: number, to: number) => Array.from({ length: Math.max(0, (to - from) / SLOT) }, (_, i) => from + i * SLOT);
-
 function cells({ venue, date, courts, busy }: Schedule, mine: Booking[], now: number) {
   const tz = venue.timezone;
   const own = new Set(mine.filter((b) => b.status === "held" || b.status === "confirmed").map((b) => b.courtId + Date.parse(b.start)));
-  const times = range(clockToMinute(venue.openTime), clockToMinute(venue.closeTime));
+  const times = openTimes(venue);
   const grid = new Map(courts.map((c) => [c.id, new Map<number, Cell>(
     times.map((m) => [m, Date.parse(toInstant(date, m, tz)) <= now ? "past" : "free"]))]));
   for (const b of busy) {
-    const state: Cell = own.has(b.courtId + Date.parse(b.start)) ? "mine" : b.heldUntil ? "held" : "booked";
+    const state: Cell = own.has(b.courtId + Date.parse(b.start)) ? "mine" : b.closed ? "closed" : b.heldUntil ? "held" : "booked";
     for (const m of range(localMinute(b.start, tz), localMinute(b.end, tz))) grid.get(b.courtId)?.set(m, state);
   }
   return grid;

@@ -130,6 +130,31 @@ test('huỷ xong thì người khác đặt được, người lạ không huỷ
   assert.ok(await hold(court, at(18), at(19)));
 });
 
+test('chủ khoá giờ đúng lúc khách đặt: chỉ một bên được', async () => {
+  const owner = (await q('select owner_id from app.venues')).rows[0].owner_id;
+  const close = (db, user = owner, s = at(18), e = at(19)) =>
+    db.query('select * from app.close_court($1,$2,$3,$4,$5)', [court, user, s, e, 'Sửa đèn']).then(r => r.rows[0]);
+  for (let round = 0; round < 5; round++) {
+    await q('truncate app.bookings');
+    const rs = await together(N, (c, i) => (i % 2 ? hold(court, at(18), at(19), uid(), c) : close(c)));
+    assert.equal(winners(rs), 1);
+  }
+  await q('truncate app.bookings');
+  assert.ok(await close(pool, owner, at(5), at(17)));                 // khoá dài thì được
+  await assert.rejects(hold(court, at(17), at(23)), { code: '23514' }); // khách vẫn tối đa 4 tiếng
+  await assert.rejects(close(pool, uid(), at(20), at(21)), { code: 'P0002' }); // không phải chủ sân
+});
+
+test('chủ sân đổi giá: đơn cũ giữ giá cũ, người lạ không đổi được', async () => {
+  const owner = (await q('select owner_id from app.venues')).rows[0].owner_id;
+  const old = await hold(court, at(18), at(19));
+  const price = user => q('select * from app.set_court_price($1,$2,90000)', [court, user]).then(r => r.rowCount);
+  assert.equal(await price(uid()), 0);
+  assert.equal(await price(owner), 1);
+  assert.equal((await hold(court, at(19), at(20))).price_vnd, 90000);
+  assert.equal((await q('select price_vnd from app.bookings where id=$1', [old.id])).rows[0].price_vnd, 120000);
+});
+
 test('khoảng giờ quá ngắn, quá dài hoặc vô hạn bị từ chối', async () => {
   for (const [s, e] of [[at(18), at(18, 10)], [at(10), at(18)], [at(18), null]])
     await assert.rejects(hold(court, s, e));

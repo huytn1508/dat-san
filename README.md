@@ -11,7 +11,7 @@
   <img src="docs/anh/dien-thoai.png" alt="Lịch sân trên điện thoại với thẻ giữ chỗ đếm ngược 5 phút" width="27%">
 </p>
 
-> Thử điều thú vị nhất: mở trang ở một cửa sổ thường và một cửa sổ ẩn danh, bấm "Dùng thử ngay" ở cả hai, rồi giữ cùng một giờ.
+> Thử điều thú vị nhất: mở trang ở một cửa sổ thường và một cửa sổ ẩn danh, bấm "Dùng thử ngay" ở cả hai, rồi giữ cùng một giờ. Muốn thử vai chủ sân thì vào mục "Chủ sân" và mở sân của riêng bạn.
 
 ## Bài toán
 Cách làm quen thuộc là kiểm tra giờ còn trống rồi mới lưu. Khi nhiều người bấm cùng lúc, ai cũng thấy còn trống, và ai cũng lưu được.
@@ -43,7 +43,8 @@ Web và API là hai project trên Vercel; API đặt ở Singapore, cùng khu v�
 ## Điểm kỹ thuật chính
 - **Chống trùng ở database**, không phải ở code. Bỏ `ON CONFLICT DO NOTHING` thì Postgres gặp deadlock khi tải cao; [tài liệu](docs/01-chong-trung-lich.md) ghi lại số đo.
 - **Giữ chỗ 5 phút, tối đa 2 chỗ mỗi người.** Gửi 100 yêu cầu cùng lúc cũng không lách được.
-- **API dùng tài khoản database ít quyền.** Không xoá được bảng, không sửa được giá; có test xác nhận.
+- **Trang chủ sân có phân quyền.** Khoá giờ, huỷ đơn, đổi giá; database kiểm tra đúng chủ ở từng yêu cầu.
+- **API dùng tài khoản database ít quyền.** Không xoá được bảng, không sửa thẳng được giá; có test xác nhận.
 - **Lịch cập nhật trực tiếp mà không lộ ai đặt.** Kênh công khai chỉ gửi tín hiệu "có thay đổi".
 - **Test ở ba tầng:** database, API, và trình duyệt thật trên khung máy tính lẫn điện thoại.
 
@@ -51,6 +52,7 @@ Web và API là hai project trên Vercel; API đặt ở Singapore, cùng khu v�
 - [Quyết định 1: vì sao chống trùng ở database](docs/01-chong-trung-lich.md)
 - [Quyết định 2: thiết kế API](docs/02-api.md)
 - [Quyết định 3: giao diện và cập nhật trực tiếp](docs/03-giao-dien.md)
+- [Quyết định 4: trang chủ sân](docs/04-chu-san.md)
 
 ## Chạy test
 Cần Docker, Node.js 22 trở lên và .NET SDK 10.
@@ -79,7 +81,7 @@ Tạo database để chạy thử (chỉ làm một lần):
 
 ```bash
 docker compose exec db createdb -U postgres datsan_dev
-docker compose exec db psql -U postgres -d datsan_dev -f /sql/migrations/20261226120231_booking_core.sql -f /sql/migrations/20261226120248_api_role.sql -f /sql/migrations/20261226120252_hold_limit.sql -f /sql/migrations/20261226123248_realtime.sql -f /sql/seed.sql
+docker compose exec db psql -U postgres -d datsan_dev -f /sql/migrations/20261226120231_booking_core.sql -f /sql/migrations/20261226120248_api_role.sql -f /sql/migrations/20261226120252_hold_limit.sql -f /sql/migrations/20261226123248_realtime.sql -f /sql/migrations/20261226140028_owner.sql -f /sql/seed.sql
 docker compose exec db psql -U postgres -c "alter role datsan_api login password 'dev-only'"
 ```
 
@@ -115,7 +117,12 @@ Mở `http://localhost:3000`.
 | `POST /bookings` | Giữ chỗ 5 phút | Có |
 | `POST /bookings/{id}/confirm` | Xác nhận | Có |
 | `POST /bookings/{id}/cancel` | Huỷ | Có |
+| `GET`, `POST /owner/venue` | Sân của tôi, mở sân | Có |
+| `GET /owner/day?date=2027-01-10` | Đơn trong ngày | Chủ sân |
+| `POST /owner/closures` | Khoá giờ | Chủ sân |
+| `POST /owner/bookings/{id}/cancel` | Huỷ đơn, mở lại giờ | Chủ sân |
+| `PUT /owner/courts/{id}/price` | Đổi giá | Chủ sân |
 
 ## Sẽ làm tiếp
-- Trang quản lý cho chủ sân: xem lịch trong ngày, khoá giờ bảo trì, đổi giá.
-- Nhắc lịch trước giờ chơi.
+- Thêm, đổi tên sân và nhiều chi nhánh cho một chủ.
+- Nhắc lịch trước giờ chơi, thanh toán đặt cọc.

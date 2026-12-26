@@ -14,6 +14,12 @@ const ERRORS: Record<string, string> = {
   email_address_invalid: "Địa chỉ email này không dùng được.",
 };
 
+/** Chỉ nhận đường dẫn trong trang này, để không ai gửi được link đăng nhập rồi chuyển khách sang trang khác. */
+function nextPath() {
+  const next = new URLSearchParams(location.search).get("next") ?? "/";
+  return /^\/(?![/\\])/.test(next) ? next : "/";
+}
+
 export default function SignIn() {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
@@ -31,7 +37,7 @@ export default function SignIn() {
       : await supabase.auth.signInWithPassword(account);
     setBusy(false);
     if (error) setNote(ERRORS[error.code ?? ""] ?? "Chưa đăng nhập được. Kiểm tra mạng rồi thử lại.");
-    else if (data.session) router.push("/");
+    else if (data.session) router.push(nextPath());
     else setNote(`Đã gửi thư tới ${account.email}. Bấm vào đường dẫn trong thư để kích hoạt tài khoản.`);
   };
 
@@ -42,7 +48,7 @@ export default function SignIn() {
     const { error } = await supabase.auth.signInAnonymously();
     setBusy(false);
     if (error) setNote(ERRORS[error.code ?? ""] ?? "Chưa vào được. Kiểm tra mạng rồi thử lại.");
-    else router.push("/");
+    else router.push(nextPath());
   };
 
   return (

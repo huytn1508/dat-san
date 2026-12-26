@@ -126,3 +126,59 @@ test("dùng thử không cần tài khoản, mỗi người một tài khoản r
   await other.getByRole("link", { name: "Đơn của tôi" }).click();
   await expect(other.getByText("Bạn chưa có giờ nào sắp tới.")).toBeVisible();
 });
+
+test("chủ sân mở sân, khoá giờ, đổi giá, huỷ đơn; khách thấy ngay", async ({ page, browser }, info) => {
+  await page.goto("/chu-san");
+  await page.getByRole("banner").getByRole("link", { name: "Đăng nhập" }).click(); // đăng nhập xong phải quay lại đây
+  await page.getByRole("button", { name: "Dùng thử ngay" }).click();
+  await page.getByLabel("Tên sân").fill("Sân Hoa Phượng");
+  await page.getByRole("button", { name: "Mở sân" }).click();
+  await expect(page.getByRole("heading", { name: "Sân Hoa Phượng" })).toBeVisible();
+  await tomorrow(page);
+
+  await cell(page, "10:00").click();
+  await cell(page, "15:30").click(); // khoá dài hơn 4 tiếng được
+  await page.getByLabel(/Lý do/).fill("Sửa đèn");
+  await page.getByRole("button", { name: "Khoá giờ" }).click();
+  await expect(cell(page, "12:00")).toHaveAccessibleName(/đang khoá/);
+  const price = page.getByRole("region", { name: "Giá sân" }).getByLabel("Cầu lông 1");
+  await price.fill("80000");
+  await price.press("Enter");
+  await expect(page.getByText("Cầu lông 1 giờ là 80.000đ mỗi giờ")).toBeVisible();
+
+  const guest = await (await browser.newContext({ baseURL: "http://127.0.0.1:3100", locale: "vi-VN" })).newPage();
+  await guest.goto(new URL((await page.getByRole("link", { name: "Trang đặt sân cho khách" }).getAttribute("href"))!).search);
+  await tomorrow(guest);
+  await expect(cell(guest, "12:00")).toHaveAccessibleName(/sân nghỉ/);
+  await expect(guest.getByText("Sửa đèn")).toHaveCount(0);
+  await cell(guest, "18:00").click();
+  await guest.getByRole("button", { name: "Đăng nhập để giữ chỗ" }).click();
+  await guest.getByRole("button", { name: "Dùng thử ngay" }).click();
+  await expect(guest.getByRole("heading", { name: "Sân Hoa Phượng" })).toBeVisible(); // quay lại đúng sân
+  await expect(guest.getByText("80.000đ", { exact: true })).toBeVisible();
+  await guest.getByRole("button", { name: "Giữ chỗ 5 phút" }).click();
+  await guest.getByRole("button", { name: "Xác nhận đặt sân" }).click();
+  await expect(guest.getByText("Đã xác nhận Cầu lông 1")).toBeVisible();
+
+  await page.reload();
+  await tomorrow(page);
+  await expect(page.getByText("1 đơn, 80.000đ")).toBeVisible();
+  await cell(page, "18:00").click();
+  if (process.env.SHOT) await page.screenshot({ path: `/tmp/owner-${info.project.name === "máy tính" ? "d" : "m"}.png`, fullPage: info.project.name === "máy tính", scale: "css" });
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Huỷ đơn" }).click();
+  await expect(cell(page, "18:00")).toHaveAccessibleName(/trống/);
+  await guest.getByRole("link", { name: "Đơn của tôi" }).click();
+  await expect(guest.getByRole("heading", { name: "Sân đã huỷ" })).toBeVisible();
+});
+
+test("link đăng nhập không chuyển được khách sang trang khác", async ({ page }) => {
+  for (const evil of ["https://example.com", "//example.com", "/\\example.com"]) {
+    await page.context().clearCookies();
+    await page.goto(`/dang-nhap?next=${encodeURIComponent(evil)}`);
+    await page.evaluate(() => localStorage.clear());
+    await page.getByRole("button", { name: "Dùng thử ngay" }).click();
+    await expect(page.getByRole("heading", { name: "Sân Bình Minh (mẫu)" })).toBeVisible();
+    expect(new URL(page.url()).host).toBe("127.0.0.1:3100");
+  }
+});

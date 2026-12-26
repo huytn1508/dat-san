@@ -10,6 +10,10 @@ using Npgsql;
 
 namespace DatSan.Api.Tests;
 
+/// <summary>Các nhóm test API dùng chung một database, nên chạy lần lượt.</summary>
+[CollectionDefinition("api")]
+public class ApiCollection : ICollectionFixture<ApiFixture>;
+
 /// <summary>Tạo database test mới tinh, chạy migration thật, rồi bật API nối vào bằng tài khoản ít quyền.</summary>
 public class ApiFixture : IAsyncLifetime
 {

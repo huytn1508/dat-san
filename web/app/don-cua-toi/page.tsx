@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { HoldCard } from "@/components/HoldCard";
-import { api, ApiError, type Booking } from "@/lib/api";
+import { api, ApiError, bookingCode, type Booking } from "@/lib/api";
 import { localDate, localMinute, minuteToClock, money, shortDate } from "@/lib/time";
 import { useNow } from "@/lib/useNow";
 import { useSession } from "@/lib/useSession";
@@ -32,6 +32,7 @@ export default function MyBookings() {
   const active = (b: Booking) => b.status === "held" && Date.parse(b.holdExpiresAt!) > now;
   const upcoming = (list ?? []).filter((b) => b.status === "confirmed" && Date.parse(b.end) > now)
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const dropped = (list ?? []).filter((b) => b.status === "cancelled" && b.cancelledByVenue && Date.parse(b.end) > now);
   const past = (list ?? []).filter((b) => b.status === "confirmed" && Date.parse(b.end) <= now);
 
   return (
@@ -39,12 +40,15 @@ export default function MyBookings() {
       <h1>Đơn của tôi</h1>
       <div aria-live="polite">{note && <p className="notice">{note}</p>}</div>
       {(list ?? []).filter(active).map((b) => <HoldCard key={b.id} booking={b} onDone={(m) => { setNote(m); reload(); }} />)}
+      {dropped.length > 0 && <><h2>Sân đã huỷ</h2><ul className="bookings">
+        {dropped.map((b) => <li key={b.id}><div><b>{when(b)}</b><span>{b.courtName}, {b.venueName} không phục vụ được giờ này. Bạn đặt giờ khác nhé.</span></div></li>)}
+      </ul></>}
       <h2>Sắp chơi</h2>
       {list && upcoming.length === 0 && <p>Bạn chưa có giờ nào sắp tới. <Link href="/">Xem giờ trống</Link></p>}
       <ul className="bookings">
         {upcoming.map((b) => (
           <li key={b.id}>
-            <div><b>{when(b)}</b><span>{b.courtName}, {b.venueName}. {money(b.priceVnd)}</span></div>
+            <div><b>{when(b)}</b><span>{b.courtName}, {b.venueName}. {money(b.priceVnd)}. Mã <b>{bookingCode(b.id)}</b></span></div>
             {Date.parse(b.start) > now && <button className="quiet" onClick={() => cancel(b)}>Huỷ</button>}
           </li>
         ))}

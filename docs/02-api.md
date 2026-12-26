@@ -12,7 +12,7 @@
 | API không hỏi trước "còn trống không" | Câu trả lời có thể sai ngay sau khi hỏi | Phải đọc kết quả từ database |
 | Luật đặt sân là hàm thuần | Test được mọi giờ mà không cần database | Phải truyền giờ hiện tại vào |
 | Viết SQL bằng Npgsql, không dùng EF Core | Phần khó nằm ở hàm Postgres, EF Core không giúp được nhiều | Tự viết phần đọc kết quả |
-| Tài khoản database riêng `datsan_api` | API bị lỗi cũng không xoá bảng hay sửa giá được | Mỗi bảng mới phải cấp quyền |
+| Tài khoản database riêng `datsan_api` | API bị lỗi cũng không xoá bảng hay sửa thẳng giá được | Mỗi bảng mới phải cấp quyền |
 | Kiểm token bằng khoá công khai (JWKS) | API không giữ bí mật có thể dùng để giả mạo người dùng | Project Supabase phải dùng khoá ký bất đối xứng |
 | Đơn của người khác trả 404, không phải 403 | Không để lộ đơn đó có tồn tại | Khó dò lỗi hơn một chút |
 

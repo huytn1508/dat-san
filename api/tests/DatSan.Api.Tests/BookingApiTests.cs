@@ -7,7 +7,8 @@ using Npgsql;
 
 namespace DatSan.Api.Tests;
 
-public class BookingApiTests(ApiFixture fx) : IClassFixture<ApiFixture>
+[Collection("api")]
+public class BookingApiTests(ApiFixture fx)
 {
     private static readonly DateOnly Day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7));
     private static DateTimeOffset At(int hour) => new(Day.ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(7));
