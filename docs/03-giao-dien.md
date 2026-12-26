@@ -17,5 +17,7 @@
 - **Chưa đăng nhập vẫn chọn được giờ.** Giờ đã chọn được nhớ lại sau khi đăng nhập.
 - **Mỗi ô giờ là một nút có tên đầy đủ**, ví dụ "Cầu lông 1, 18:00 đến 18:30, trống", để dùng được bằng bàn phím và trình đọc màn hình.
 
+- **"Dùng thử ngay" dùng đăng nhập ẩn danh của Supabase**, không phải một tài khoản demo chung. Mỗi người xem có id riêng nên không thấy hay huỷ đơn của nhau. API không cần sửa gì vì token có cùng định dạng. Đánh đổi: ai cũng tạo được tài khoản thử, nên phải dựa vào giới hạn số lượt theo IP của Supabase.
+
 ## Test
 Playwright chạy trên khung máy tính và điện thoại. Test quan trọng nhất: hai trình duyệt bấm giữ cùng một giờ cùng lúc, một bên thấy đồng hồ đếm ngược, bên kia thấy thông báo đã có người đặt.

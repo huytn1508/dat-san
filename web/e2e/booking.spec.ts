@@ -106,3 +106,23 @@ test("buổi tối: ẩn giờ đã qua, hết giờ thì mở sẵn ngày mai",
   await expect(page.getByRole("button", { name: /Ngày mai/ })).toHaveAttribute("aria-pressed", "true");
   await expect(cell(page, "05:00")).toBeVisible();
 });
+
+test("dùng thử không cần tài khoản, mỗi người một tài khoản riêng", async ({ page, browser }) => {
+  await page.goto("/");
+  await tomorrow(page);
+  await cell(page, "18:00").click();
+  await page.getByRole("button", { name: "Đăng nhập để giữ chỗ" }).click();
+  await page.getByRole("button", { name: "Dùng thử ngay" }).click();
+  await expect(page.getByText("18:00 – 19:00")).toBeVisible();
+  await page.getByRole("button", { name: "Giữ chỗ 5 phút" }).click();
+  await page.getByRole("button", { name: "Xác nhận đặt sân" }).click();
+  await expect(page.getByText("Đã xác nhận Cầu lông 1")).toBeVisible();
+
+  const other = await (await browser.newContext({ baseURL: "http://127.0.0.1:3100", locale: "vi-VN" })).newPage();
+  await other.goto("/dang-nhap");
+  await other.getByRole("button", { name: "Dùng thử ngay" }).click();
+  await tomorrow(other);
+  await expect(cell(other, "18:00")).toHaveAccessibleName(/đã đặt/);
+  await other.getByRole("link", { name: "Đơn của tôi" }).click();
+  await expect(other.getByText("Bạn chưa có giờ nào sắp tới.")).toBeVisible();
+});

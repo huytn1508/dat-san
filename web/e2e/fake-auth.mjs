@@ -1,5 +1,5 @@
 // Thay Supabase Auth khi test: cấp token ES256 đúng định dạng thật, để API kiểm chữ ký như thật.
-import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { createServer } from "node:http";
 
 const PORT = 5999;
@@ -26,6 +26,7 @@ createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(200, {});
   if (path.endsWith("/jwks.json")) return send(200, { keys: [{ ...publicKey.export({ format: "jwk" }), kid: "e2e", alg: "ES256", use: "sig" }] });
   if (path.endsWith("/logout")) return send(200, {});
+  if (path.endsWith("/signup")) return send(200, session(randomUUID())); // đăng nhập ẩn danh
   if (path.endsWith("/token")) {
     let raw = "";
     for await (const chunk of req) raw += chunk;

@@ -97,6 +97,7 @@ main { padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 a
 .narrow form { gap: 1rem; }
 .narrow input { background: #fff; border: 1.5px solid var(--soft); border-radius: 8px; padding: 0.65rem 0.8rem; min-height: 44px; width: 100%; }
 .narrow > .link { justify-self: start; }
+.demo { background: var(--ball); border-radius: 8px; padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; }
 .bookings { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
 .bookings li { background: var(--line); border-radius: 8px; padding: 0.9rem 1.1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .bookings li div { display: grid; }

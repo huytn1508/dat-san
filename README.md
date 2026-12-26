@@ -11,7 +11,7 @@ Hệ thống đặt sân cầu lông/pickleball. Mục tiêu kỹ thuật chính
 - [x] Chặng 3: giao diện Next.js, đăng nhập bằng Supabase Auth, lịch cập nhật trực tiếp
 - [ ] Chặng 4: trang quản lý cho chủ sân
 - [x] Chặng 5a: đưa web và API lên Vercel (API chạy bằng Docker, ở Singapore)
-- [ ] Chặng 5b: tài khoản demo cho người xem
+- [x] Chặng 5b: nút "Dùng thử ngay", không cần email
 
 ## Chạy test
 Cần Docker, Node.js 22 trở lên và .NET SDK 10.
