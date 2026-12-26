@@ -41,7 +41,9 @@ function Board({ venues }: { venues: Venue[] }) {
   const [venueId, setVenueId] = useState(pick?.venueId ?? venues[0].id);
   const venue = venues.find((v) => v.id === venueId) ?? venues[0];
   const today = localDate(new Date(now), venue.timezone);
-  const [date, setDate] = useState(pick?.date ?? today);
+  // Tối muộn, khi hôm nay không còn giờ nào, thì mở sẵn ngày mai.
+  const [date, setDate] = useState(pick?.date
+    ?? (localMinute(new Date(now), venue.timezone) >= clockToMinute(venue.closeTime) - SLOT ? addDays(today, 1) : today));
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [mine, setMine] = useState<Booking[]>([]);
@@ -121,7 +123,7 @@ function Board({ venues }: { venues: Venue[] }) {
       <div className="court-wrap">
         {error && <p className="notice" role="alert">{error}</p>}
         {schedule && grid ? (
-          <Grid schedule={schedule} grid={grid} chosen={chosen} onChoose={choose} />
+          <Grid schedule={schedule} grid={grid} now={now} chosen={chosen} onChoose={choose} />
         ) : !error && <div className="court skeleton" aria-busy="true">Đang tải lịch…</div>}
         <p className="legend">
           <i className="k free" />Trống <i className="k held" />Có người đang giữ <i className="k booked" />Đã đặt <i className="k mine" />Của bạn
@@ -149,10 +151,13 @@ function Board({ venues }: { venues: Venue[] }) {
   );
 }
 
-function Grid({ schedule, grid, chosen, onChoose }: {
-  schedule: Schedule; grid: Map<string, Map<number, Cell>>; chosen: Pick | null; onChoose: (c: Court, m: number) => void;
+function Grid({ schedule, grid, now, chosen, onChoose }: {
+  now: number; schedule: Schedule; grid: Map<string, Map<number, Cell>>; chosen: Pick | null; onChoose: (c: Court, m: number) => void;
 }) {
-  const times = range(clockToMinute(schedule.venue.openTime), clockToMinute(schedule.venue.closeTime));
+  // Giờ đã qua chỉ làm khách phải kéo xuống; giữ lại những giờ đang có đơn của chính họ.
+  const times = range(clockToMinute(schedule.venue.openTime), clockToMinute(schedule.venue.closeTime))
+    .filter((m) => Date.parse(toInstant(schedule.date, m, schedule.venue.timezone)) > now
+      || schedule.courts.some((c) => grid.get(c.id)!.get(m) === "mine"));
   return (
     <div className="court" style={{ "--courts": schedule.courts.length } as React.CSSProperties}>
       <div className="corner" />

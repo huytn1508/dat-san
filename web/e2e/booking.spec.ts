@@ -90,3 +90,19 @@ test("giữ chỗ thứ ba bị từ chối; quá hạn thì không xác nhận 
   await expect(page.getByText("Đã quá 5 phút nên chỗ này được nhả ra")).toBeVisible();
   await expect(cell(page, "06:00")).toHaveAccessibleName(/trống/);
 });
+
+test("buổi tối: ẩn giờ đã qua, hết giờ thì mở sẵn ngày mai", async ({ page }) => {
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10); // ngày ở Việt Nam
+  await db.query(`insert into app.bookings(court_id, user_id, during, status, price_vnd)
+    select id, gen_random_uuid(), tstzrange($1, $2), 'confirmed', 0 from app.courts limit 1`,
+    [`${today}T18:00:00+07:00`, `${today}T19:00:00+07:00`]); // đơn cũ của người khác cũng phải ẩn
+  await page.clock.setFixedTime(new Date(`${today}T20:10:00+07:00`));
+  await page.goto("/");
+  await expect(cell(page, "20:30")).toBeVisible();
+  for (const t of ["18:00", "20:00"]) for (const c of ["Cầu lông 1", "Cầu lông 2", "Pickleball 1"]) await expect(cell(page, t, c)).toHaveCount(0);
+
+  await page.clock.setFixedTime(new Date(`${today}T21:45:00+07:00`));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /Ngày mai/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(cell(page, "05:00")).toBeVisible();
+});
