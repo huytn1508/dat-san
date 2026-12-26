@@ -1,0 +1,7 @@
+{
+  "name": "dat-san-db-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test booking.test.js" },
+  "dependencies": { "pg": "^8.23.1" }
+}
