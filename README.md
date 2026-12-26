@@ -25,7 +25,7 @@ Cả hai dòng đều là test tự động, chạy lại mỗi lần đẩy cod
 
 ## Kiến trúc
 ```mermaid
-flowchart LR
+flowchart TB
   B["Trình duyệt<br/>Next.js, TypeScript"]
   A["API<br/>ASP.NET Core 10, Docker"]
   S["Supabase Auth<br/>và Realtime"]
