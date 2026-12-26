@@ -1,3 +1,4 @@
+name: dat-san
 # Postgres riêng cho test, cổng 54329 để không đụng Postgres có sẵn trên máy.
 services:
   db:
@@ -7,3 +8,4 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: datsan_test
     ports: ["127.0.0.1:54329:5432"]
+    volumes: ["./supabase:/sql:ro"]

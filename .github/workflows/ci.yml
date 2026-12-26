@@ -1,14 +1,20 @@
 name: CI
 on: [push, pull_request]
 jobs:
-  db-tests:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
       - run: docker compose up -d --wait
       - run: until docker compose exec -T db pg_isready -h 127.0.0.1 -U postgres; do sleep 1; done
         timeout-minutes: 1
-      - run: npm ci && npm test
+      - name: Test database
+        run: npm ci && npm test
         working-directory: db-tests
+      - name: Test API
+        run: dotnet test
+        working-directory: api
