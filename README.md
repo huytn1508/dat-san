@@ -1,17 +1,56 @@
-# Đặt sân
+# Vào sân
 
-**Dùng thử: [datsancaulongvapickleball.vercel.app](https://datsancaulongvapickleball.vercel.app)**
+[![CI](https://github.com/huytn1508/dat-san/actions/workflows/ci.yml/badge.svg)](https://github.com/huytn1508/dat-san/actions/workflows/ci.yml)
 
-Hệ thống đặt sân cầu lông/pickleball. Mục tiêu kỹ thuật chính: **hai người không bao giờ đặt được cùng một sân, cùng một giờ**, kể cả khi bấm cùng lúc.
+Đặt sân cầu lông, pickleball theo giờ. Lịch cập nhật trực tiếp, và **hai người không bao giờ đặt được cùng một giờ**, kể cả khi bấm cùng lúc.
 
-## Tiến độ
-- [x] Chặng 1: database chống trùng lịch và test đồng thời
-- [x] Chặng 2a: API ASP.NET Core (kiểm token, đặt/xác nhận/huỷ, lịch công khai)
-- [x] Chặng 2b: giới hạn 2 chỗ giữ mỗi người, database trên Supabase
-- [x] Chặng 3: giao diện Next.js, đăng nhập bằng Supabase Auth, lịch cập nhật trực tiếp
-- [ ] Chặng 4: trang quản lý cho chủ sân
-- [x] Chặng 5a: đưa web và API lên Vercel (API chạy bằng Docker, ở Singapore)
-- [x] Chặng 5b: nút "Dùng thử ngay", không cần email
+**[Dùng thử ngay](https://datsancaulongvapickleball.vercel.app)**: vào "Đăng nhập", bấm "Dùng thử ngay", không cần email.
+
+<p>
+  <img src="docs/anh/may-tinh.png" alt="Lịch sân trên máy tính: ô tối đã đặt, ô sọc đang có người giữ, ô vàng đang chọn" width="68%">
+  <img src="docs/anh/dien-thoai.png" alt="Lịch sân trên điện thoại với thẻ giữ chỗ đếm ngược 5 phút" width="27%">
+</p>
+
+> Thử điều thú vị nhất: mở trang ở một cửa sổ thường và một cửa sổ ẩn danh, bấm "Dùng thử ngay" ở cả hai, rồi giữ cùng một giờ.
+
+## Bài toán
+Cách làm quen thuộc là kiểm tra giờ còn trống rồi mới lưu. Khi nhiều người bấm cùng lúc, ai cũng thấy còn trống, và ai cũng lưu được.
+
+| 100 yêu cầu cùng lúc vào một giờ | Số người đặt được |
+|---|---|
+| Kiểm tra trống rồi mới lưu | 93 đến 100 |
+| Dự án này | **1** |
+
+Cả hai dòng đều là test tự động, chạy lại mỗi lần đẩy code. Dự án dùng [exclusion constraint của Postgres](docs/01-chong-trung-lich.md), nên vẫn đúng khi API chạy nhiều bản.
+
+## Kiến trúc
+```mermaid
+flowchart LR
+  B["Trình duyệt<br/>Next.js, TypeScript"]
+  A["API<br/>ASP.NET Core 10, Docker"]
+  S["Supabase Auth<br/>và Realtime"]
+  D[("Postgres 17")]
+  B -- "đặt, xác nhận, huỷ" --> A
+  A -- "tài khoản ít quyền" --> D
+  B -- "đăng nhập" --> S
+  A -. "kiểm chữ ký token" .-> S
+  D -- "có thay đổi" --> S
+  S -- "tín hiệu tải lại lịch" --> B
+```
+
+Web và API là hai project trên Vercel; API đặt ở Singapore, cùng khu vực với database.
+
+## Điểm kỹ thuật chính
+- **Chống trùng ở database**, không phải ở code. Bỏ `ON CONFLICT DO NOTHING` thì Postgres gặp deadlock khi tải cao; [tài liệu](docs/01-chong-trung-lich.md) ghi lại số đo.
+- **Giữ chỗ 5 phút, tối đa 2 chỗ mỗi người.** Gửi 100 yêu cầu cùng lúc cũng không lách được.
+- **API dùng tài khoản database ít quyền.** Không xoá được bảng, không sửa được giá; có test xác nhận.
+- **Lịch cập nhật trực tiếp mà không lộ ai đặt.** Kênh công khai chỉ gửi tín hiệu "có thay đổi".
+- **Test ở ba tầng:** database, API, và trình duyệt thật trên khung máy tính lẫn điện thoại.
+
+## Tài liệu quyết định
+- [Quyết định 1: vì sao chống trùng ở database](docs/01-chong-trung-lich.md)
+- [Quyết định 2: thiết kế API](docs/02-api.md)
+- [Quyết định 3: giao diện và cập nhật trực tiếp](docs/03-giao-dien.md)
 
 ## Chạy test
 Cần Docker, Node.js 22 trở lên và .NET SDK 10.
@@ -77,7 +116,6 @@ Mở `http://localhost:3000`.
 | `POST /bookings/{id}/confirm` | Xác nhận | Có |
 | `POST /bookings/{id}/cancel` | Huỷ | Có |
 
-## Tài liệu
-- [Quyết định 1: vì sao chống trùng ở database](docs/01-chong-trung-lich.md)
-- [Quyết định 2: thiết kế API](docs/02-api.md)
-- [Quyết định 3: giao diện và cập nhật trực tiếp](docs/03-giao-dien.md)
+## Sẽ làm tiếp
+- Trang quản lý cho chủ sân: xem lịch trong ngày, khoá giờ bảo trì, đổi giá.
+- Nhắc lịch trước giờ chơi.
