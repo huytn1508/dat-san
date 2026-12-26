@@ -6,6 +6,9 @@ var builder = WebApplication.CreateBuilder(args);
 string Required(string key) => builder.Configuration[key] is { Length: > 0 } v
     ? v : throw new InvalidOperationException($"Thiếu cấu hình '{key}'. Xem mục Chạy API trong README.");
 
+// Nơi chạy container (Vercel, Render...) báo cổng qua biến PORT.
+if (builder.Configuration["PORT"] is { Length: > 0 } port) builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 builder.Services.AddNpgsqlDataSource(Required("ConnectionStrings:Db"));
 builder.Services.AddSingleton<BookingStore>();
 builder.Services.AddSingleton(TimeProvider.System);

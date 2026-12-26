@@ -21,3 +21,10 @@ jobs:
       - name: Test giao diện
         run: npm ci && npm run lint && npm run test:e2e
         working-directory: web
+      - name: Chạy thử API trong Docker như trên mạng
+        run: |
+          docker build -t dat-san-api api
+          docker run -d --name api --network host -e PORT=8080 -e Supabase__Url=https://example.supabase.co \
+            -e ConnectionStrings__Db="Host=127.0.0.1;Port=54329;Database=datsan_e2e_test;Username=datsan_api;Password=dev-only" dat-san-api
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
+          curl --fail "http://127.0.0.1:8080/venues/11111111-1111-1111-1111-111111111111/schedule?date=2030-01-01"
